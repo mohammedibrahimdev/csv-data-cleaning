@@ -82,7 +82,43 @@ print("count rows in other negative rows : " , len(other_negative_rows))
 #print(Stock_count)
 
 
-print("relationship between 4 columns")
-print(other_negative_rows[
-    ['StockCode' , 'Description' , 'Quantity' , 'UnitPrice']
-].head(20))
+#print("relationship between 4 columns")
+#print(other_negative_rows[
+ #   ['StockCode' , 'Description' , 'Quantity' , 'UnitPrice']
+#].head(20))
+
+last_letter_stockCod = other_negative_rows[
+    other_negative_rows['StockCode'].astype(str).str.endswith(('B' , 'C'))
+]
+#rint(last_letter_stockCod[['StockCode' , 'Description' , 'Quantity', 'UnitPrice']].head(10))
+
+#print("Total StockCode end with B or C : " , len(last_letter_stockCod))
+
+stockCode_check = data[
+    data['StockCode'] == '84952C'
+]
+
+print(stockCode_check[['StockCode'  , 'Description' , 'Quantity' , 'UnitPrice']].head(20))
+
+print("total occurances 84952C : " , len(stockCode_check))
+
+unique_stockCode = last_letter_stockCod['StockCode'].unique()
+print("No.of unique StockCode : " , len(unique_stockCode))
+
+stockCOde_Unique = data[
+    data['StockCode'].isin(unique_stockCode)
+]
+
+print(stockCOde_Unique[['StockCode' , 'Description' , 'Quantity' , 'UnitPrice']].head(20))
+
+
+StockCode_Summary = stockCOde_Unique.groupby('StockCode').agg(
+    total_rows = ('StockCode' , 'size'), 
+    description = ('Description', 'nunique'),
+    negative_qantity_rows = ('Quantity' , lambda x : (x < 0).sum()),
+    zero_price_rows = ('UnitPrice' , lambda x : (x == 0).sum()),
+    nonzero_price_rows = ('UnitPrice' , lambda x : (x != 0).sum())
+).reset_index()
+
+print(StockCode_Summary.sort_values(by='total_rows' , ascending=False).head(30)
+)
