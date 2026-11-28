@@ -98,9 +98,9 @@ stockCode_check = data[
     data['StockCode'] == '84952C'
 ]
 
-print(stockCode_check[['StockCode'  , 'Description' , 'Quantity' , 'UnitPrice']].head(20))
+#print(stockCode_check[['StockCode'  , 'Description' , 'Quantity' , 'UnitPrice']].head(20))
 
-print("total occurances 84952C : " , len(stockCode_check))
+#print("total occurances 84952C : " , len(stockCode_check))
 
 unique_stockCode = last_letter_stockCod['StockCode'].unique()
 print("No.of unique StockCode : " , len(unique_stockCode))
@@ -109,7 +109,7 @@ stockCOde_Unique = data[
     data['StockCode'].isin(unique_stockCode)
 ]
 
-print(stockCOde_Unique[['StockCode' , 'Description' , 'Quantity' , 'UnitPrice']].head(20))
+#print(stockCOde_Unique[['StockCode' , 'Description' , 'Quantity' , 'UnitPrice']].head(20))
 
 
 StockCode_Summary = stockCOde_Unique.groupby('StockCode').agg(
@@ -120,5 +120,60 @@ StockCode_Summary = stockCOde_Unique.groupby('StockCode').agg(
     nonzero_price_rows = ('UnitPrice' , lambda x : (x != 0).sum())
 ).reset_index()
 
-print(StockCode_Summary.sort_values(by='total_rows' , ascending=False).head(30)
+#rint(StockCode_Summary.sort_values(by='total_rows' , ascending=False).head(30)
+#)
+print()
+
+multiple_descriptions = StockCode_Summary[StockCode_Summary['description'] > 1]
+
+#print("\nStockCode with Multiple Descriptions\n ")
+#print(multiple_descriptions)
+
+print("Total StockCodes : " , len(StockCode_Summary))
+
+print("StockCode with multiple Description : ",len(multiple_descriptions))
+
+print("Stockcode with one descriptions : " , (StockCode_Summary['description']==1).sum())
+print("Stockcode with no or 0 description : " , (StockCode_Summary['description']== 0).sum())
+
+
+multiple_stockcode = multiple_descriptions['StockCode']
+
+description_check = stockCOde_Unique[
+    stockCOde_Unique['StockCode'].isin(multiple_stockcode)
+]
+
+#print(description_check[
+#    ['StockCode' , 'Description']
+#].drop_duplicates().sort_values('StockCode'))
+
+print("atuall rows : " , len(description_check))
+
+
+suspicious_description = description_check[
+    description_check['Description'].astype(str).str.contains('check|wet|rusty' , case=False , na=False)
+]
+
+print(suspicious_description.sort_values('InvoiceDate'))
+print("suspicious descriptions rows : " , len(suspicious_description))
+
+suspicious_Invoices_unique = suspicious_description['InvoiceNo'].unique()
+print("totals rows of suspiciours invoice uniquely : " , len(suspicious_Invoices_unique))
+print(suspicious_Invoices_unique)
+
+#lets check with these unique invoiceNo in actual data
+
+related_rows = data[
+    data['InvoiceNo'].isin(suspicious_Invoices_unique)
+]
+
+print("Total related rows : ", len(related_rows))
+
+print(related_rows.sort_values('InvoiceNo'))
+
+print("Suspicious rows:", len(suspicious_description))
+
+print(
+    "Unique suspicious invoices:",
+    suspicious_description['InvoiceNo'].nunique()
 )
