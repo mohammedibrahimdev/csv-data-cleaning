@@ -177,3 +177,84 @@ print(
     "Unique suspicious invoices:",
     suspicious_description['InvoiceNo'].nunique()
 )
+
+#customer_id investigation
+
+missing_customer_id = data[data['CustomerID'].isna()]
+available_customer_id = data[data['CustomerID'].notna()]
+
+print("total rows of data : " , len(data))
+print("missing CustomerId rows : " , len(missing_customer_id))
+print("available CustomerID rows: " , len(available_customer_id))
+
+print("missing customerID - Invoice prefix")
+print(missing_customer_id['InvoiceNo'].astype(str).str.contains('C').value_counts())
+
+#statistical summaries
+print("Missing CustomerID - Quentity")
+print(missing_customer_id['Quantity'].describe())
+
+print("Missing CustomerID - Unitprice")
+print(missing_customer_id['UnitPrice'].describe())
+
+print("Missing CustomerID - Quantity categoriy")
+print("positive quantities : " , (missing_customer_id['Quantity'] > 0).sum())
+print("negative quantities : " , (missing_customer_id['Quantity'] < 0).sum())
+print("Zero quantities  : " , (missing_customer_id['Quantity'] == 0).sum())
+
+print("Missing customerID - UnitPrice category ")
+print("positive unitprice : " , (missing_customer_id['UnitPrice'] > 0).sum())
+print("negative unitprice : " , (missing_customer_id['UnitPrice'] < 0).sum())
+print("zero unitprice : " , (missing_customer_id['UnitPrice'] == 0).sum())
+
+print(pd.crosstab(
+    missing_customer_id['Quantity'] < 0 , missing_customer_id['UnitPrice'] == 0
+))
+
+print("missing customer_ID - country distribution")
+print(missing_customer_id['Country'].value_counts().head(16))
+
+
+country_customer_analysis = (
+    data.groupby('Country').agg(
+        total_rows=('CustomerID' , 'size'),
+        missing_customer = ('CustomerID' , lambda x : x.isna().sum())
+    )
+)
+
+country_customer_analysis['missing_percentage'] = (country_customer_analysis['missing_customer']/
+                                                   country_customer_analysis['total_rows'])* 100
+
+#print(country_customer_analysis.sort_values('missing_percentage'  ,  ascending=False))
+
+print("----country investigation----")
+
+print("Total missing Country values : " , data['Country'].isna().sum())
+print("Total uniques country : " , data['Country'].nunique())
+
+print("---country distribution---")
+#print(data['Country'].value_counts())
+
+print("---country names quanlity---")
+print("uniques country names : ")
+#for country in sorted(data['Country'].unique()):
+    #print(repr(country))
+
+
+
+special_countries = [
+    'Unspecified',
+    'EIRE',
+    'RSA',
+    'European Community'
+]
+
+print(
+    data[data['Country'].isin(special_countries)]
+    .groupby('Country')
+    .agg(
+        total_rows=('InvoiceNo', 'size'),
+        unique_invoices=('InvoiceNo', 'nunique'),
+        unique_customers=('CustomerID', 'nunique')
+    )
+)
