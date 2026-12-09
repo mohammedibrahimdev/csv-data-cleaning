@@ -18,7 +18,7 @@ def cleaned_dataset():
 
 
 def test_pipelines_shape(cleaned_dataset):
-    assert cleaned_dataset.shape == (536641 , 8)
+    assert cleaned_dataset.shape == (536641 , 9)
 
 
 def test_no_duplicates(cleaned_dataset):
@@ -70,7 +70,8 @@ def test_expected_columns(cleaned_dataset):
         "InvoiceDate",
         "UnitPrice",
         "CustomerID",
-        "Country"
+        "Country",
+        "is_cancelled"
     ]
 
     assert cleaned_dataset.columns.tolist() == expected_columns
