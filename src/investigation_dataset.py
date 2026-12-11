@@ -258,3 +258,84 @@ print(
         unique_customers=('CustomerID', 'nunique')
     )
 )
+
+
+negative_qty_without_C = data[
+    (data["Quantity"] < 0)  &
+    (~data["InvoiceNo"].astype(str).str.startswith("C"))
+]
+print(negative_qty_without_C.shape)
+#print(negative_qty_without_C["Description"].value_counts(dropna=False))
+print(negative_qty_without_C["Description"].value_counts(dropna=False).head(20))
+print(negative_qty_without_C["StockCode"].value_counts().head(20))
+
+print("Original rows:", len(data))
+
+print("Extra duplicate occurrences:", data.duplicated().sum())
+
+print(
+    "All rows belonging to duplicate groups:",
+    data.duplicated(keep=False).sum()
+)
+
+duplicate_counts = data.value_counts(dropna=False)
+print(duplicate_counts[duplicate_counts > 1].value_counts().sort_index())
+
+zero_price = data[data["UnitPrice"] == 0]
+
+print("Total zero UnitPrice:", len(zero_price))
+
+print("\nCustomerID:")
+print(zero_price["CustomerID"].isna().value_counts())
+
+print("\nQuantity:")
+print(zero_price["Quantity"].value_counts().sort_index())
+
+print("\nInvoiceNo cancellation:")
+print(
+    zero_price["InvoiceNo"]
+    .astype(str)
+    .str.startswith("C")
+    .value_counts()
+)
+
+zero_price_with_customer = zero_price[
+    zero_price["CustomerID"].notna()
+]
+
+print("\nZero UnitPrice with available CustomerID:")
+print(
+    zero_price_with_customer[
+        ["InvoiceNo", "StockCode", "Description",
+         "Quantity", "UnitPrice", "CustomerID", "Country"]
+    ].to_string(index=False)
+)
+
+print("\nQuantity classification:")
+print("Negative:", (zero_price["Quantity"] < 0).sum())
+print("Positive:", (zero_price["Quantity"] > 0).sum())
+print("Zero:", (zero_price["Quantity"] == 0).sum())
+
+negative_price = data[data["UnitPrice"] < 0]
+
+print("Negative UnitPrice records:", len(negative_price))
+
+print(
+    negative_price[
+        ["InvoiceNo", "StockCode", "Description",
+         "Quantity", "UnitPrice", "CustomerID", "Country"]
+    ].to_string(index=False)
+)
+
+
+missing_description = data[data["Description"].isna()]
+
+print("Missing Description:", len(missing_description))
+
+print("\nStockCode frequency:")
+print(missing_description["StockCode"].value_counts().head(20))
+
+print("\nQuantity classification:")
+print("Positive:", (missing_description["Quantity"] > 0).sum())
+print("Negative:", (missing_description["Quantity"] < 0).sum())
+print("Zero:", (missing_description["Quantity"] == 0).sum())
