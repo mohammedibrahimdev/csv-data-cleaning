@@ -29,11 +29,11 @@ def load_data(file_path):
         df = pd.read_csv(file_path)
 
     except FileNotFoundError:
-        logging.info("Dataset file not found: %s" , file_path)
+        logging.error("Dataset file not found: %s" , file_path)
         raise
 
     except pd.errors.ParserError:
-        logging.info("Unable to parse CSV file: %s" , file_path)
+        logging.error("Unable to parse CSV file: %s" , file_path)
         raise
     
     logging.info("Dataset loaded successfully. Total rows: %d", len(df))
@@ -84,6 +84,9 @@ def convert_invoice_date(df):
     )
 
     invalid_dates = df["InvoiceDate"].isna().sum()
+
+    if invalid_dates > 0:
+        logging.warning("%d InvoiceDate values could not be converted", invalid_dates)
 
     logging.info("InvoiceDate conversion completed")
     logging.info("Invalid dates after conversion: %d", invalid_dates)
@@ -202,6 +205,8 @@ def generate_summary(original_df, cleaned_df):
 
     negative_unit_price = int((cleaned_df["UnitPrice"] < 0).sum())
 
+    cancelled_invoices = int(cleaned_df["is_cancelled"].sum())
+
     summary = {
         "original_rows": original_rows,
         "final_rows": final_rows,
@@ -210,7 +215,8 @@ def generate_summary(original_df, cleaned_df):
         "missing_description": missing_description,
         "negative_quantity": negative_quantity,
         "zero_unit_price": zero_unit_price,
-        "negative_unit_price": negative_unit_price
+        "negative_unit_price": negative_unit_price,
+        "cancelled_invoices": cancelled_invoices
     }
 
     return summary
