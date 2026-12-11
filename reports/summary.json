@@ -1,0 +1,11 @@
+{
+    "original_rows": 541909,
+    "final_rows": 536641,
+    "duplicates_removed": 5268,
+    "missing_customer_id": 135037,
+    "missing_description": 1454,
+    "negative_quantity": 10587,
+    "zero_unit_price": 2510,
+    "negative_unit_price": 2,
+    "cancelled_invoices": 9251
+}
