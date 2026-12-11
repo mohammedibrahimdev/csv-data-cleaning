@@ -1,4 +1,23 @@
 import pandas as pd
+import logging 
+from pathlib import Path
+
+LOG_DIR = Path("logs")
+LOG_DIR.mkdir(exist_ok=True)
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+
+    handlers=[
+        logging.FileHandler(LOG_DIR / "pipeline.log"),
+        logging.StreamHandler()
+    ]
+)
+
+
+
+
 
 
 # -------------------------------
@@ -6,7 +25,13 @@ import pandas as pd
 # -------------------------------
 
 def load_data(file_path):
+
+    logging.info("Loading dataset: %s" , file_path)
+
     df = pd.read_csv(file_path)
+
+    logging.info("Dataset loaded successfully. Total rows: %d" , len(df))
+
     return df
 
 
@@ -21,15 +46,16 @@ def remove_duplicates(df):
 
     removed_rows = original_rows - len(df)
 
-    print("Original rows:", original_rows)
-    print("Removed duplicates:", removed_rows)
-    print("Remaining rows:", len(df))
+    logging.info("Original rows: %d", original_rows)
+    logging.info("Removed duplicates: %d", removed_rows)
+    logging.info("Remaining rows: %d", len(df))
 
     return df
 
 #-------------------------
 # Adding new Column
 #-------------------------
+
 def add_cancellation_flag(df):
     df["is_cancelled"] = df["InvoiceNo"].str.startswith("C", na=False)
 
@@ -41,6 +67,9 @@ def add_cancellation_flag(df):
 # -------------------------------
 
 def convert_invoice_date(df):
+
+    logging.info("Starting InvoiceDate conversion")
+
     df["InvoiceDate"] = pd.to_datetime(
         df["InvoiceDate"],
         format="%Y-%m-%d %H:%M:%S",
@@ -49,8 +78,9 @@ def convert_invoice_date(df):
 
     invalid_dates = df["InvoiceDate"].isna().sum()
 
-    print("Invalid dates after conversion:", invalid_dates)
-    print("InvoiceDate datatype:", df["InvoiceDate"].dtype)
+    logging.info("InvoiceDate conversion completed")
+    logging.info("Invalid dates after conversion: %d", invalid_dates)
+    logging.info("InvoiceDate datatype: %s", df["InvoiceDate"].dtype)
 
     return df
 
@@ -126,7 +156,8 @@ def check_country(df):
 def save_data(df, file_path):
     df.to_csv(file_path, index=False)
 
-    print("Cleaned dataset saved successfully:", file_path)
+    logging.info("Cleaned dataset saved successfully: %s", file_path)
+    logging.info("Total rows saved: %d" , len(df))
 
 
 # -------------------------------
