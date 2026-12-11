@@ -1,5 +1,6 @@
 import pandas as pd
-import logging 
+import logging
+import json
 from pathlib import Path
 
 LOG_DIR = Path("logs")
@@ -16,21 +17,26 @@ logging.basicConfig(
 )
 
 
-
-
-
-
 # -------------------------------
 # 1. Load Data
 # -------------------------------
 
 def load_data(file_path):
 
-    logging.info("Loading dataset: %s" , file_path)
+    logging.info("Loading dataset: %s", file_path)
 
-    df = pd.read_csv(file_path)
+    try:
+        df = pd.read_csv(file_path)
 
-    logging.info("Dataset loaded successfully. Total rows: %d" , len(df))
+    except FileNotFoundError:
+        logging.info("Dataset file not found: %s" , file_path)
+        raise
+
+    except pd.errors.ParserError:
+        logging.info("Unable to parse CSV file: %s" , file_path)
+        raise
+    
+    logging.info("Dataset loaded successfully. Total rows: %d", len(df))
 
     return df
 
@@ -51,6 +57,7 @@ def remove_duplicates(df):
     logging.info("Remaining rows: %d", len(df))
 
     return df
+
 
 #-------------------------
 # Adding new Column
@@ -96,7 +103,6 @@ def clean_data(df):
     df = convert_invoice_date(df)
 
     df = add_cancellation_flag(df)
-
 
     return df
 
@@ -157,7 +163,7 @@ def save_data(df, file_path):
     df.to_csv(file_path, index=False)
 
     logging.info("Cleaned dataset saved successfully: %s", file_path)
-    logging.info("Total rows saved: %d" , len(df))
+    logging.info("Total rows saved: %d", len(df))
 
 
 # -------------------------------
@@ -177,15 +183,61 @@ def verify_saved_data(file_path):
 
 
 # -------------------------------
-# 8. Main Program
+# 8. Generate Summary
+# -------------------------------
+
+def generate_summary(original_df, cleaned_df):
+
+    original_rows = len(original_df)
+    final_rows = len(cleaned_df)
+    duplicates_removed = original_rows - final_rows
+
+    missing_customer_id = int(cleaned_df["CustomerID"].isna().sum())
+
+    missing_description = int(cleaned_df["Description"].isna().sum())
+
+    negative_quantity = int((cleaned_df["Quantity"] < 0).sum())
+
+    zero_unit_price = int((cleaned_df["UnitPrice"] == 0).sum())
+
+    negative_unit_price = int((cleaned_df["UnitPrice"] < 0).sum())
+
+    summary = {
+        "original_rows": original_rows,
+        "final_rows": final_rows,
+        "duplicates_removed": duplicates_removed,
+        "missing_customer_id": missing_customer_id,
+        "missing_description": missing_description,
+        "negative_quantity": negative_quantity,
+        "zero_unit_price": zero_unit_price,
+        "negative_unit_price": negative_unit_price
+    }
+
+    return summary
+
+
+# -------------------------------
+# 9. Save Summary
+# -------------------------------
+
+def save_summary(summary, file_path):
+
+    with open(file_path, "w") as file:
+        json.dump(summary, file, indent=4)
+
+    logging.info("Summary report saved: %s", file_path)
+
+
+# -------------------------------
+# 10. Main Program
 # -------------------------------
 
 if __name__ == "__main__":
 
-    df = load_data("data/raw_data.csv")
+    original_df = load_data("data/raw_data.csv")
 
     # Execute actual cleaning pipeline
-    df = clean_data(df)
+    df = clean_data(original_df)
 
     # Validate cleaning decisions
     df = check_missing_customer_id(df)
@@ -199,3 +251,12 @@ if __name__ == "__main__":
     save_data(df, "data/cleaned_data.csv")
 
     verify_saved_data("data/cleaned_data.csv")
+
+    # Generate summary report
+    summary = generate_summary(original_df, df)
+
+    # Create reports directory
+    Path("reports").mkdir(exist_ok=True)
+
+    # Save summary report
+    save_summary(summary, "reports/summary.json")
